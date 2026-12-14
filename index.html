@@ -160,6 +160,7 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .bh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .bh h2{font-size:24px;color:var(--mint)}
 .mini{min-height:44px;padding:6px 14px;border-radius:99px;border:2px solid var(--rule);background:var(--paper);font-weight:800;font-size:14px;cursor:pointer}
+.mini.pv{display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .mini:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 #tbNote{margin:6px 0 10px;font-size:14px;color:var(--soft)}
 #tbAllow{margin:0 0 10px;border-color:var(--pink);color:var(--pink)}
@@ -174,9 +175,26 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 #tbList .g{display:block;font-size:13px;color:var(--soft);font-weight:600}
 #tbList .s{font:700 22px Fredoka,Nunito,sans-serif;font-variant-numeric:tabular-nums}
 #tbList .empty{display:block;text-align:center;color:var(--soft);padding:18px 8px;background:none}
+body.present .play>div:first-child{display:none}
+body.present .play{grid-template-columns:minmax(0,1fr)!important}
+body.present .wrap,body.present .wrap.wide{max-width:min(960px,96vw);padding-top:1.5vh;padding-bottom:1vh}
+body.present .top{margin-bottom:1vh}
+body.present .top p,body.present .bh a{display:none}
+body.present .top img{height:7vh}
+body.present .top h1{font-size:6vh}
+body.present .board{padding:2vh 2.4vh;border-radius:3vh}
+body.present .bh h2{font-size:5.2vh}
+body.present #tbNote{font-size:max(12px,1.9vh);margin:.4vh 0 1.2vh}
+body.present #tbList{max-height:none;gap:.8vh}
+body.present #tbList li{grid-template-columns:5.6vh minmax(0,1fr) auto;padding:.6vh 1.8vh .6vh .6vh;border-radius:2.4vh}
+body.present #tbList .r{width:4.8vh;height:4.8vh;font-size:2.6vh}
+body.present #tbList .n{font-size:3.4vh}
+body.present #tbList .g{display:none}
+body.present #tbList .s{font-size:4.6vh}
+body.present #tbList .empty{font-size:3vh}
 </style>
     <aside class="board" id="board" hidden>
-      <div class="bh"><h2>Class leaderboard</h2></div>
+      <div class="bh"><h2>Class leaderboard</h2><a class="mini pv" href="?board" target="_blank" rel="noopener">Projector view</a></div>
       <p id="tbNote" aria-live="polite">Connecting to the class board…</p>
       <ol id="tbList"></ol>
     </aside>
@@ -367,13 +385,14 @@ $('nameBtn').addEventListener('click',()=>{$('over').hidden=true;$('intro').hidd
 
 /* ---------- input ---------- */
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();tapAt(e.clientX-r.left,e.clientY-r.top);});
-addEventListener('keydown',e=>{const tag=document.activeElement?.tagName;
+addEventListener('keydown',e=>{if(PRESENT)return;const tag=document.activeElement?.tagName;
   if(running)return;
   if((e.key==='Enter'&&tag!=='BUTTON')||(e.key===' '&&tag!=='BUTTON'&&tag!=='INPUT')){if(!$('intro').hidden||!$('over').hidden){e.preventDefault();start();}}});
 
 /* ---------- class board (Google Apps Script web app) ---------- */
 const SCORE_URL='https://script.google.com/macros/s/AKfycbytwmhHsoS9FAVlVrOnpvb9uz-lWjdY15OakNfKEu0VG_um-HOt69Uwl0LZiDHDKuDE/exec';
 const ON=/^https:\/\//.test(SCORE_URL);
+const PRESENT=/[?&]board(?:[=&]|$)/.test(location.search);
 const bd=$('board'),bdList=$('tbList'),bdNote=$('tbNote');
 let rows=[],lastOk=0,fetching=null;
 function myName(){return $('nick').value.trim().replace(/\s+/g,' ').slice(0,24).toLowerCase();}
@@ -381,7 +400,7 @@ function renderBoard(){
   bdList.textContent='';
   if(!rows.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first on the board!';bdList.append(li);return;}
   const me=myName();
-  rows.forEach((r,i)=>{const li=document.createElement('li');if(me&&r.name.toLowerCase()===me)li.className='me';
+  (PRESENT?rows.slice(0,10):rows).forEach((r,i)=>{const li=document.createElement('li');if(me&&r.name.toLowerCase()===me)li.className='me';
     const k=document.createElement('span');k.className='r';k.textContent=i+1;
     const n=document.createElement('span');n.className='n';n.textContent=r.name;
     const g=document.createElement('span');g.className='g';g.textContent=`${r.rounds} ${r.rounds===1?'round':'rounds'}`;n.append(g);
@@ -407,8 +426,9 @@ function fetchBoard(){
 }
 function startBoard(){
   if(!ON)return;
+  if(PRESENT)document.body.classList.add('present');
   bd.hidden=false;$('wrap').classList.add('wide');$('play').classList.add('has-board');renderBoard();fetchBoard();
-  setInterval(()=>{if(!document.hidden)fetchBoard();},12000);
+  setInterval(()=>{if(!document.hidden)fetchBoard();},PRESENT?6000:12000);
 }
 async function sendScore(score,level,taps){
   const out=$('oSaved');out.textContent='';
